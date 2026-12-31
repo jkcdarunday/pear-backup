@@ -7,6 +7,7 @@ const RocksDB = require('rocksdb-native')
 const CorestoreStorage = require('hypercore-storage')
 const b4a = require('b4a')
 const { create } = require('..')
+const { platformDir } = require('../lib/constants')
 const { walk } = require('../lib/files')
 
 const OPTIONS = { manifestVersion: 1, compat: false, wait: true }
@@ -15,7 +16,7 @@ const OPTIONS = { manifestVersion: 1, compat: false, wait: true }
 // a blind peer store, an app store with a file beside it, runtime files and signing keys
 async function createHome(t) {
   const home = fs.realpathSync(await t.tmp())
-  const platform = path.join(home, '.config', 'pear')
+  const platform = platformDir(home)
   const signing = path.join(home, '.pear')
   const store = path.join(platform, 'corestores', 'platform-next')
   fs.mkdirSync(store, { recursive: true })
@@ -81,7 +82,7 @@ async function emptyHome(t) {
   const home = fs.realpathSync(await t.tmp())
   return {
     home,
-    platform: path.join(home, '.config', 'pear'),
+    platform: platformDir(home),
     signing: path.join(home, '.pear')
   }
 }

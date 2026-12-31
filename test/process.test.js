@@ -26,7 +26,7 @@ function start(home, tmp, args, PATH = os.getEnv('PATH')) {
 async function until(fn, child) {
   const end = Date.now() + 20000
   while (!fn()) {
-    if (Date.now() > end) throw new Error(`timed out: ${fn}\n${child.output}`)
+    if (Date.now() > end) throw new Error(`timed out: ${fn}\n${child?.output}`)
     await new Promise((resolve) => setTimeout(resolve, 20))
   }
 }

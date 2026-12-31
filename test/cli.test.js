@@ -4,8 +4,10 @@ const fs = require('bare-fs')
 const os = require('bare-os')
 const path = require('bare-path')
 const { spawnSync } = require('bare-subprocess')
+const { isMac } = require('which-runtime')
 const { create } = require('..')
 const { ArchiveWriter } = require('../lib/archive')
+const { platformDir } = require('../lib/constants')
 const { createHome, emptyHome, openStore, readLink, snapshot } = require('./helper')
 
 const BIN = path.join(__dirname, '..', 'bin.js')
@@ -21,6 +23,11 @@ function cliWith(PATH, home, ...args) {
   })
 
   return { status, stdout: stdout.toString(), stderr: stderr.toString() }
+}
+
+// to run a command in a terminal, with its exit code
+function scriptArgs(command) {
+  return isMac ? ['-q', '/dev/null', '/bin/sh', '-c', command] : ['-qec', command, '/dev/null']
 }
 
 test('cli create, inspect and restore', { timeout: 60000 }, async function (t) {
@@ -183,7 +190,7 @@ test('cli encryption failures', { timeout: 60000 }, async function (t) {
 
   const missing = cliWith(await t.tmp(), source.home, 'create', file, '--age', '--json')
   t.is(code(missing), 'ERR_NOT_FOUND')
-  const plain = path.join(source.home, '.config', 'plain.tar')
+  const plain = path.join(await t.tmp(), 'plain.tar')
   t.is(cli(source.home, 'create', plain).status, 0)
   for (const command of ['inspect', 'restore']) {
     const without = cliWith(await t.tmp(), source.home, command, plain, '--age', '--json')
@@ -253,7 +260,7 @@ test('cli keeps backups off the terminal', { timeout: 60000 }, async function (t
   const source = await createHome(t)
   const terminal = (args) => {
     const command = `"${os.execPath()}" "${BIN}" ${args}`
-    const { status, stdout } = spawnSync('script', ['-qec', command, '/dev/null'], {
+    const { status, stdout } = spawnSync('script', scriptArgs(command), {
       env: { HOME: source.home, PATH: os.getEnv('PATH'), TERM: 'xterm' }
     })
     return { status, output: stdout.toString() }
@@ -335,6 +342,8 @@ test('cli mistakes and output', { timeout: 60000 }, async function (t) {
 // output with what differs each time replaced
 function plain(text, home) {
   return text
+    .split(path.dirname(platformDir(home)))
+    .join('~/.config')
     .split(home)
     .join('~')
     .replace(/pear:\/\/\w{52}/g, 'pear://LINK')
@@ -461,7 +470,7 @@ test('cli tells gpg which terminal to use', { timeout: 60000 }, async function (
 
   const create = (name, tool, extra, before = '') => {
     const command = before + `"${os.execPath()}" "${BIN}" create ${name} --${tool}`
-    const { status, stdout } = spawnSync('script', ['-qec', command, '/dev/null'], {
+    const { status, stdout } = spawnSync('script', scriptArgs(command), {
       cwd: source.home,
       env: { HOME: source.home, PATH: dir + ':' + os.getEnv('PATH'), ...extra }
     })
