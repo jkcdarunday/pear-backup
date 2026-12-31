@@ -23,10 +23,10 @@ function start(home, tmp, args, PATH = os.getEnv('PATH')) {
   return child
 }
 
-async function until(fn) {
+async function until(fn, child) {
   const end = Date.now() + 20000
   while (!fn()) {
-    if (Date.now() > end) throw new Error('timed out: ' + fn)
+    if (Date.now() > end) throw new Error(`timed out: ${fn}\n${child.output}`)
     await new Promise((resolve) => setTimeout(resolve, 20))
   }
 }
@@ -48,7 +48,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 
     const creating = start(source.home, tmp, ['create', file, '--age'], await stuck(t))
     creating.stdout.resume()
-    await until(() => fs.existsSync(file + '.partial'))
+    await until(() => fs.existsSync(file + '.partial'), creating)
     creating.kill(signal)
     t.is(await creating.done, signal)
     t.alike(snapshot(source.home), before)
@@ -60,7 +60,10 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     const restoring = start(target.home, tmp, ['restore', '-', '--force'])
     restoring.stdout.resume()
     restoring.stdin.write(fs.readFileSync(file).subarray(0, 300_000))
-    await until(() => siblings(target.platform).some((name) => name.includes('.restore-')))
+    await until(
+      () => siblings(target.platform).some((name) => name.includes('.restore-')),
+      restoring
+    )
     restoring.kill(signal)
     t.is(await restoring.done, signal)
     t.alike(snapshot(target.home), data)
@@ -74,7 +77,7 @@ test('works again after being killed', { timeout: 60000 }, async function (t) {
   const tmp = await t.tmp()
   const creating = start(source.home, tmp, ['create', file, '--age'], await stuck(t))
   creating.stdout.resume()
-  await until(() => fs.existsSync(file + '.partial'))
+  await until(() => fs.existsSync(file + '.partial'), creating)
   creating.kill('SIGKILL')
   await creating.done
 

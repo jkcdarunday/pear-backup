@@ -1,0 +1,30 @@
+name: macOS debug
+on:
+  push:
+    branches: [macos]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [unit, archive, full, keys, layouts, details, safety, faults, crash, process, cli]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm rebuild
+      - run: npx brittle-bare test/${{ matrix.file }}.test.js
+      - name: Restore from an open pipe
+        if: always() && matrix.file == 'process'
+        run: |
+          B="$(ls -d $PWD/node_modules/bare-runtime-darwin-*/bin/bare | head -1) $PWD/bin.js"
+          mkdir -p "$RUNNER_TEMP/h"; export HOME="$RUNNER_TEMP/h"
+          (sleep 8) | $B restore - > out.log 2>&1 &
+          sleep 3; ls -la "$HOME" "$HOME/Library/Application Support" || true
+          wait; cat out.log
