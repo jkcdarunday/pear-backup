@@ -1,0 +1,5 @@
+pear-backup
+Unofficial, not affiliated with or endorsed by Holepunch.
+
+lib/terminal.js is adapted from Pear (https://github.com/holepunchto/pear),
+Copyright 2024 Holepunch Inc, licensed under the Apache License, Version 2.0.
