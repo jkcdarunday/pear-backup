@@ -261,6 +261,7 @@ test('cli keeps backups off the terminal', { timeout: 60000 }, async function (t
   const terminal = (args) => {
     const command = `"${os.execPath()}" "${BIN}" ${args}`
     const { status, stdout } = spawnSync('script', scriptArgs(command), {
+      stdio: ['ignore', 'pipe', 'pipe'], // script on macOS does not take a socket
       env: { HOME: source.home, PATH: os.getEnv('PATH'), TERM: 'xterm' }
     })
     return { status, output: stdout.toString() }
@@ -471,6 +472,7 @@ test('cli tells gpg which terminal to use', { timeout: 60000 }, async function (
   const create = (name, tool, extra, before = '') => {
     const command = before + `"${os.execPath()}" "${BIN}" create ${name} --${tool}`
     const { status, stdout } = spawnSync('script', scriptArgs(command), {
+      stdio: ['ignore', 'pipe', 'pipe'], // script on macOS does not take a socket
       cwd: source.home,
       env: { HOME: source.home, PATH: dir + ':' + os.getEnv('PATH'), ...extra }
     })
