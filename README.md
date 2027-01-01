@@ -95,7 +95,10 @@ A plain tar with `SHA256SUMS` as its last file. To check one by hand, extract it
 
 - **Sync a link before you write to it.** If peers have a newer version than the backup, staging first creates a conflict that breaks the link for everyone
 - Corestore ties each store to its place on disk with a `CORESTORE` file, so a copied store does not open. Backups leave that file out, and Corestore makes a new one when Pear first opens the store
-- **Do not use the original and the restored installation at the same time**, for the same reason
+- **Do not use the original and the restored installation at the same time**, even after a keys-only restore:
+  - Writing to a link from both creates the same conflict, which is permanent
+  - Both have the same network identity, so they cannot connect to each other, and peers may drop the connection to one of them. This stops when only one is running
+- After `--keys-only --merge` both can run, because the existing installation keeps its own network identity. They still share the link keys, so only write to each link from one of them
 - A keys-only restore has no contents. They come back from peers, so anything no peer has is lost
 
 ## Not included
